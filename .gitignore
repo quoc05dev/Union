@@ -1,0 +1,15 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Backend
+backend/target/
+
+# Biến môi trường và mật
+.env
+deploy/.env
+
+# OS
+.DS_Store
+Thumbs.db
