@@ -5,10 +5,21 @@
 
 # Backend
 backend/target/
+backend/data/
+backend/data/
+data/
 
 # Biến môi trường và mật
 .env
 deploy/.env
+.env.*
+!.env.example
+
+# Bản sao lưu / nhật ký không được đưa lên GitHub (xem docs/runbook.md)
+*.dump
+*.sql.gz
+*.log
+deletions.log
 
 # OS
 .DS_Store

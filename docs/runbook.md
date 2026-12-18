@@ -1,4 +1,4 @@
-# Udate – Quy trình vận hành & khôi phục sự cố (Runbook)
+# Union – Quy trình vận hành & khôi phục sự cố (Runbook)
 
 > Mục tiêu cho giai đoạn UNETI (tới ~3.000–5.000 người dùng):
 > - **RPO (Dữ liệu mất tối đa):** 1 giờ.
@@ -11,40 +11,40 @@
 | Tài sản | Nơi lưu trữ | Mục đích |
 | :-- | :-- | :-- |
 | Mã nguồn ứng dụng & cấu hình hạ tầng (`docker-compose.yml`, `Caddyfile`) | GitHub (bật 2FA + lưu mã khôi phục) | Build image theo `GIT_SHA` & dựng lại VPS |
-| Bản sao lưu PostgreSQL (`pg_dump -Fc` mỗi giờ: bản theo giờ giữ 24h, bản `00:00` hằng đêm giữ 14 ngày) | Bucket Cloudflare R2 riêng: `udate-backups` (khác khóa truy cập với bucket `udate-media`) | Khôi phục khi lỗi dữ liệu hoặc mất VPS |
-| File `deletions.log` (ghi nối tiếp các dòng `DELETE <user_id> <ts>`, `BAN <user_id> <google_sub> <ts> <reason>`, `UNBAN <google_sub> <ts>`) | Đồng bộ lên `udate-backups` cùng mỗi lần chạy backup mỗi giờ | Xóa lại tài khoản đã xóa và **nạp lại đúng các lệnh cấm/gỡ cấm** nếu phải quay về bản backup cũ (Mục 6) |
+| Bản sao lưu PostgreSQL (`pg_dump -Fc` mỗi giờ: bản theo giờ giữ 24h, bản `00:00` hằng đêm giữ 14 ngày) | Bucket Cloudflare R2 riêng: `union-backups` (khác khóa truy cập với bucket `union-media`) | Khôi phục khi lỗi dữ liệu hoặc mất VPS |
+| File `deletions.log` (ghi nối tiếp các dòng `DELETE <user_id> <ts>`, `BAN <user_id> <google_sub> <ts> <reason>`, `UNBAN <google_sub> <ts>`) | Đồng bộ lên `union-backups` cùng mỗi lần chạy backup mỗi giờ | Xóa lại tài khoản đã xóa và **nạp lại đúng các lệnh cấm/gỡ cấm** nếu phải quay về bản backup cũ (Mục 6) |
 | Toàn bộ biến môi trường bí mật (`.env`, khóa R2, JWT secret, Google OAuth secret, JSON Firebase Admin) | Trình quản lý mật khẩu cá nhân (Bitwarden / 1Password) | Khởi tạo lại môi trường nhanh, an toàn |
-| Ảnh người dùng | Bucket R2 `udate-media` | Tồn tại độc lập với VPS |
+| Ảnh người dùng | Bucket R2 `union-media` | Tồn tại độc lập với VPS |
 
 ---
 
 ## 2. Khôi phục khi lỗi dữ liệu (xóa nhầm, bug ghi hỏng dữ liệu)
 
-> Lưu ý: Kiểm tra đúng tên user/database thực tế trong `.env` (dưới đây giả định là `udate`).
+> Lưu ý: Kiểm tra đúng tên user/database thực tế trong `.env` (dưới đây giả định user là `union_app` và database là `union_db` — không đặt tên DB là `union` trần vì trùng từ khóa SQL `UNION`).
 
 1. **Dừng API ngay** để chặn phát sinh ghi mới:
    ```bash
    docker compose stop api
    ```
-2. Tải file dump gần nhất trước thời điểm xảy ra lỗi (`udate-YYYYMMDDHH.dump`) và file `deletions.log` mới nhất từ bucket `udate-backups` về VPS.
-3. Nếu còn database tạm từ lần diễn tập/sự cố trước (`udate_restore` hoặc `udate_broken`) thì kiểm tra và dọn trước, sau đó nạp bản sao lưu vào database mới:
+2. Tải file dump gần nhất trước thời điểm xảy ra lỗi (`union-YYYYMMDDHH.dump`) và file `deletions.log` mới nhất từ bucket `union-backups` về VPS.
+3. Nếu còn database tạm từ lần diễn tập/sự cố trước (`union_restore` hoặc `union_broken`) thì kiểm tra và dọn trước, sau đó nạp bản sao lưu vào database mới:
    ```bash
-   docker compose cp ./udate-YYYYMMDDHH.dump db:/tmp/restore.dump
-   docker compose exec db createdb -U udate udate_restore
-   docker compose exec db pg_restore -U udate -d udate_restore --no-owner /tmp/restore.dump
-   docker compose exec db psql -U udate -d udate_restore -c "SELECT count(*) FROM users;"
+   docker compose cp ./union-YYYYMMDDHH.dump db:/tmp/restore.dump
+   docker compose exec db createdb -U union_app union_restore
+   docker compose exec db pg_restore -U union_app -d union_restore --no-owner /tmp/restore.dump
+   docker compose exec db psql -U union_app -d union_restore -c "SELECT count(*) FROM users;"
    ```
 4. Đối chiếu số lượng bản ghi hợp lý, sau đó hoán đổi tên database:
    ```bash
-   docker compose exec db psql -U udate -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'udate' AND pid <> pg_backend_pid();"
-   docker compose exec db psql -U udate -d postgres -c "ALTER DATABASE udate RENAME TO udate_broken;"
-   docker compose exec db psql -U udate -d postgres -c "ALTER DATABASE udate_restore RENAME TO udate;"
+   docker compose exec db psql -U union_app -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'union_db' AND pid <> pg_backend_pid();"
+   docker compose exec db psql -U union_app -d postgres -c "ALTER DATABASE union_db RENAME TO union_broken;"
+   docker compose exec db psql -U union_app -d postgres -c "ALTER DATABASE union_restore RENAME TO union_db;"
    ```
-5. Thực hiện **bắt buộc Mục 6** trước khi mở lại lưu lượng (hoặc chạy ngay trong DB `udate` vừa đổi tên), rồi khởi động lại API:
+5. Thực hiện **bắt buộc Mục 6** trước khi mở lại lưu lượng (hoặc chạy ngay trong DB `union_db` vừa đổi tên), rồi khởi động lại API:
    ```bash
    docker compose up -d api
    ```
-6. Giữ `udate_broken` tối đa 24–48 giờ để đối chiếu nguyên nhân bug (nếu cần), sau đó `DROP DATABASE udate_broken;` để không tồn đọng dữ liệu cá nhân cũ.
+6. Giữ `union_broken` tối đa 24–48 giờ để đối chiếu nguyên nhân bug (nếu cần), sau đó `DROP DATABASE union_broken;` để không tồn đọng dữ liệu cá nhân cũ.
 
 ---
 
@@ -56,11 +56,11 @@
    ```bash
    docker compose up -d db redis
    ```
-4. Tải bản dump mới nhất từ `udate-backups` và nạp dữ liệu theo Mục 2, chạy **Mục 6**, rồi bật toàn bộ stack:
+4. Tải bản dump mới nhất từ `union-backups` và nạp dữ liệu theo Mục 2, chạy **Mục 6**, rồi bật toàn bộ stack:
    ```bash
    docker compose up -d
    ```
-5. Cập nhật bản ghi DNS `A` của `api.udate.vn` (và domain web nếu chạy chung VPS) trỏ sang IP VPS mới; Caddy sẽ tự động xin lại chứng chỉ TLS.
+5. Cập nhật bản ghi DNS `A` của `api.union.vn` (và domain web nếu chạy chung VPS) trỏ sang IP VPS mới; Caddy sẽ tự động xin lại chứng chỉ TLS.
 
 ---
 

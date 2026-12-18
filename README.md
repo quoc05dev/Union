@@ -1,4 +1,4 @@
-# Udate
+# Union
 
 Mạng kết nối sinh viên trong trường (18+): hẹn hò, kết bạn, tìm bạn học và bảng tin trường. Bắt đầu tại UNETI.
 
@@ -33,7 +33,7 @@ docs/      tài liệu thiết kế
 ```bash
 cd deploy
 cp .env.example .env
-docker compose -p udate -f docker-compose.yml -f docker-compose.dev.yml up -d db redis
+docker compose -p union -f docker-compose.yml -f docker-compose.dev.yml up -d db redis
 ```
 
 `docker-compose.dev.yml` chỉ mở cổng 5432/6379 trên `127.0.0.1` cho API chạy local; không dùng file này khi triển khai VPS. API local đọc cấu hình mặc định trong `backend/src/main/resources/application.yml` (khớp với `.env.example`). Nếu 5432 hoặc 6379 đang bị chương trình khác chiếm, sửa `DB_PORT`/`REDIS_PORT` trong `deploy/.env` rồi đặt cùng biến môi trường đó khi chạy `mvn spring-boot:run`.
@@ -58,10 +58,10 @@ npm run dev
 
 ## Quy ước module backend
 
-Mỗi module nằm trong `vn.udate.<module>` và có hai tầng:
+Mỗi module nằm trong `vn.union.<module>` và có hai tầng:
 
-- `vn.udate.<module>` – public API: interface service, DTO dùng chung, event.
-- `vn.udate.<module>.internal` – controller, service, repository, entity; module khác không được import.
+- `vn.union.<module>` – public API: interface service, DTO dùng chung, event.
+- `vn.union.<module>.internal` – controller, service, repository, entity; module khác không được import.
 
 Test `ModularityTests` chạy `ApplicationModules.verify()` sẽ fail nếu vi phạm ranh giới hoặc có phụ thuộc vòng.
 

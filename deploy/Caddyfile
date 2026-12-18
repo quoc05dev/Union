@@ -1,6 +1,6 @@
-api.udate.vn {
-	@actuator path /actuator /actuator/*
-	respond @actuator 404
+api.union.vn {
+	@internal path /actuator /actuator/* /v3/api-docs* /swagger-ui*
+	respond @internal 404
 
 	reverse_proxy api:8080
 }

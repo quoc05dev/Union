@@ -1,4 +1,4 @@
-# Udate – Kiến trúc, luồng hoạt động & schema (MVP UNETI)
+# Union – Kiến trúc, luồng hoạt động & schema (MVP UNETI)
 
 > Phạm vi: **Phase 1 – MVP** (Đăng nhập Google 1 chạm · Pulse · Secret Crush · Connect Date/BFF/Study · Blind Chat · Chat 1-1 · Report/Block).
 > **Nguyên tắc onboarding:** chỉ dành cho người **từ 18 tuổi trở lên**, không bắt xác thực thẻ SV. Đăng nhập Google → điền hồ sơ + ảnh thường → dùng ngay. Xác thực email trường là **tùy chọn** để nhận huy hiệu.
@@ -23,7 +23,7 @@ flowchart LR
         REDIS[("Redis (noeviction)")]
     end
 
-    R2[("Cloudflare R2<br/>udate-media & udate-backups")]
+    R2[("Cloudflare R2<br/>union-media & union-backups")]
     FCM["Firebase Cloud Messaging"]
     MAIL["Email: Resend / Brevo"]
 
@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 **Nguyên tắc**
-- **1 backend, 1 database** – Modular Monolith. Mỗi module đặt public API (service interface, DTO dùng chung, event) ở gói gốc `vn.udate.<module>`, còn toàn bộ controller, entity, repository và service implementation nằm trong gói con `vn.udate.<module>.internal`. Kiểm tra ranh giới tự động trong unit test bằng `spring-modulith-core` (`ApplicationModules.of(UdateApplication.class).verify()`, scope `test`), không dùng Outbox phức tạp.
+- **1 backend, 1 database** – Modular Monolith. Mỗi module đặt public API (service interface, DTO dùng chung, event) ở gói gốc `vn.union.<module>`, còn toàn bộ controller, entity, repository và service implementation nằm trong gói con `vn.union.<module>.internal`. Kiểm tra ranh giới tự động trong unit test bằng `spring-modulith-core` (`ApplicationModules.of(UnionApplication.class).verify()`, scope `test`), không dùng Outbox phức tạp.
 - Next.js chạy trên Vercel (giai đoạn beta phi thương mại) hoặc đóng container chạy chung VPS sau Caddy (bắt buộc chuyển về VPS trước khi bật thu phí).
 - Giai đoạn MVP tại UNETI ưu tiên **Web PWA + Android**; người dùng iPhone cài qua PWA (*Add to Home Screen* trên iOS 16.4+ đã hỗ trợ Web Push) để chưa tốn phí Apple Developer.
 - Ảnh **không đi qua backend khi upload** (client PUT thẳng lên R2 `tmp/`), backend kiểm tra kích thước header, xóa EXIF/GPS, resize và tạo bản mờ. R2 bật lifecycle tự xóa `tmp/` sau 24 giờ.
@@ -73,9 +73,9 @@ flowchart LR
 ### Backend – Spring Boot (package-by-feature)
 
 ```
-backend/src/main/java/vn/udate/
+backend/src/main/java/vn/union/
 ├── common/            # BaseEntity, exception handler, ApiResponse, paging (cursor)
-├── config/            # Security, CORS, WebSocket, Redis, R2(S3 client), Firebase, Async, ForwardedHeader
+├── config/            # CORS, Redis, Async, ForwardedHeader — cấu hình hạ tầng thuần, không import module nghiệp vụ
 ├── auth/              # Google OAuth verify, JWT, refresh rotation + reuse detection, DELETE /me
 ├── verification/      # (tùy chọn) OTP email trường → huy hiệu "Đã xác thực"
 ├── profile/           # hồ sơ (check 18+), ảnh, sở thích, prompts, modes
@@ -90,8 +90,9 @@ backend/src/main/java/vn/udate/
 ```
 
 Mỗi module có 2 tầng gói rõ ràng để `Spring Modulith` kiểm soát được ranh giới:
-- `vn.udate.<module>`: chỉ chứa `XxxApi` (interface public cho module khác gọi), `dto/` dùng chung và `event/`.
-- `vn.udate.<module>.internal`: chứa `XxxController`, `XxxServiceImpl`, `XxxRepository`, `entity/`. Module khác truy cập trực tiếp vào `internal/` sẽ làm trượt bài test `ApplicationModules.verify()`.
+- `vn.union.<module>`: chỉ chứa `XxxApi` (interface public cho module khác gọi), `dto/` dùng chung và `event/`.
+- `vn.union.<module>.internal`: chứa `XxxController`, `XxxServiceImpl`, `XxxRepository`, `entity/`. Module khác truy cập trực tiếp vào `internal/` sẽ làm trượt bài test `ApplicationModules.verify()`.
+- Tránh phụ thuộc vòng: `config/` không import module nghiệp vụ; `SecurityConfig` nằm trong `vn.union.auth.internal`, `WebSocketConfig` trong `vn.union.chat.internal`, `R2Config` trong `vn.union.media.internal`. `vn.union.common` giữ phẳng, không tạo gói con (gói con mặc định là nội bộ của module).
 
 **Thư viện chính:** Spring Web, Security, Data JPA, Validation, WebSocket, Data Redis, Flyway, `spring-modulith-core` (scope `test`, dùng cho `ApplicationModules.verify()`), `google-api-client` (verify Google ID Token), `jjwt`, AWS SDK v2 (S3 – dùng cho R2), `firebase-admin`, Thumbnailator (ảnh), Lombok, MapStruct, springdoc-openapi.
 
@@ -196,7 +197,7 @@ sequenceDiagram
     autonumber
     participant W as Client
     participant A as Spring Boot
-    participant S as R2 (udate-media)
+    participant S as R2 (union-media)
     W->>A: POST /media/presign {purpose, contentType, contentLength}
     A->>A: Chỉ cho phép image/jpeg|png|webp và contentLength ≤ 8MB
     A-->>W: Presigned PUT URL ký cứng Content-Type + Content-Length tới tmp/{uid}/{uuid} (TTL 5 phút)
@@ -331,7 +332,7 @@ sequenceDiagram
 - Giới hạn theo **số lượt tạo mới mỗi ngày** (tối đa 2 lượt/ngày, đếm trong Redis và đối chiếu `secret_crushes.created_at`); **hủy crush không hoàn lại lượt trong ngày**, chặn hành vi chọn-hủy liên tục để dò từng người trong khoa.
 - Không bắn push tức thời (và cũng không cần hàng đợi timer phức tạp): dùng **1 cron job cố định lúc 20:00 hằng ngày** gửi thông báo tổng hợp ở mức trường (*"Hôm nay có người tại UNETI đang crush bạn 👀"*) cho những ai có crush mới. Vừa triệt tiêu hoàn toàn khả năng quan sát người ngồi cạnh, vừa cực nhẹ khi code.
 - Khi đọc hoặc đếm hạn mức luôn kèm điều kiện `expires_at > now()`; job hằng ngày chuyển các bản ghi quá hạn sang `EXPIRED`.
-- **Crush người chưa có trên app:** dùng link mời chung `udate.vn/c/{mã mời}` gửi qua Messenger/Zalo, hệ thống không lưu thông tin người chưa đăng ký.
+- **Crush người chưa có trên app:** dùng link mời chung `union.vn/c/{mã mời}` gửi qua Messenger/Zalo, hệ thống không lưu thông tin người chưa đăng ký.
 
 ### 4.6 Chat realtime & kiểm soát phiên WebSocket
 
@@ -379,7 +380,7 @@ flowchart TD
   - Mọi trang Pulse và link share đều gắn `X-Robots-Tag: noindex, nofollow` + meta `robots="noindex"`.
   - **Với bài ẩn danh** (`is_anonymous = true`, hoặc loại `CONFESSION` / `MISSED_CONNECTION`): API cho khách chưa đăng nhập **không trả `content`, `location_tag`, `seen_at` và `media`** (chỉ trả `{id, type, campusCode, commentCount, reactionCount, createdAt}` để không lộ bất kỳ chi tiết nhận diện thời gian/địa điểm/con người nào). Trang share chỉ hiển thị thẻ gây tò mò: *"👀 Confession ẩn danh tại UNETI (Cơ sở Minh Khai) · 18 bình luận — Đăng nhập Google 1 chạm để đọc"*.
   - **Chỉ với bài công khai không ẩn danh** (`is_anonymous = false` thuộc loại `QUESTION`, `MARKET`, `ROOMMATE`): mới hiển thị đoạn cắt ngắn ~140 ký tự đầu và ẩn bình luận.
-  - **Không gom nhầm IP khi Next.js chạy trên Vercel:** Các lời gọi từ trình duyệt đi thẳng tới `api.udate.vn` (Caddy ghi đè `X-Forwarded-For` bằng IP kết nối TCP thật). Riêng lời gọi SSR từ máy chủ Vercel (chỉ để dựng thẻ OG cho link share) đính kèm header nội bộ `X-SSR-Token` + `X-Client-IP` (lấy từ `x-vercel-forwarded-for`); Spring Boot **chỉ** đọc `X-Client-IP` khi `X-SSR-Token` khớp bí mật chung, tránh việc toàn bộ người xem qua Vercel bị tính chung vào một bucket IP mà cũng không thể giả mạo IP từ bên ngoài.
+  - **Không gom nhầm IP khi Next.js chạy trên Vercel:** Các lời gọi từ trình duyệt đi thẳng tới `api.union.vn` (Caddy ghi đè `X-Forwarded-For` bằng IP kết nối TCP thật). Riêng lời gọi SSR từ máy chủ Vercel (chỉ để dựng thẻ OG cho link share) đính kèm header nội bộ `X-SSR-Token` + `X-Client-IP` (lấy từ `x-vercel-forwarded-for`); Spring Boot **chỉ** đọc `X-Client-IP` khi `X-SSR-Token` khớp bí mật chung, tránh việc toàn bộ người xem qua Vercel bị tính chung vào một bucket IP mà cũng không thể giả mạo IP từ bên ngoài.
 - **Missed Connection & nút *"Là mình đó!"* (`POST /posts/{id}/its-me`):**
   - Bài `MISSED_CONNECTION` (khi đã đăng nhập) hiển thị thêm `location_tag`, `seen_at` và nút *"Là mình đó!"* kèm lời nhắn ngắn gửi tới tác giả; nếu tác giả đồng ý thì hệ thống tạo `matches` với `source = MISSED_CONNECTION` và mở phòng chat. *(Tính năng nút này nằm ở vị trí số 2 trong Cut List nếu trễ tiến độ).*
 - **Bảo toàn bằng chứng khi người gửi report xóa tài khoản:**
@@ -521,7 +522,7 @@ Toàn bộ danh sách quyết định thiết kế được quản lý tập tru
 # docker-compose.yml (rút gọn)
 services:
   api:
-    image: ghcr.io/your-org/udate-api:${GIT_SHA}
+    image: ghcr.io/your-org/union-api:${GIT_SHA}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -536,7 +537,7 @@ services:
     restart: unless-stopped
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U udate -d udate"]
+      test: ["CMD-SHELL", "pg_isready -U union_app -d union_db"]
       interval: 5s
       retries: 5
   redis:
@@ -563,7 +564,7 @@ volumes:
 
 - **Caddy & bảo mật hạ tầng:** Lưu chứng chỉ TLS bền vững vào volume `caddy_data` (tránh đụng giới hạn 5 lần/tuần của Let's Encrypt khi tạo lại container); chặn đường dẫn `/actuator/*` từ bên ngoài; ghi đè `X-Forwarded-For` bằng IP kết nối thực thay vì nối chuỗi header do client tự gửi.
 - **CI/CD & Migration an toàn:** Image gắn tag theo `GIT_SHA` (không dùng `latest`) để rollback tức thì. Mỗi bản phát hành chỉ thực hiện migration dạng mở rộng (thêm bảng/cột), việc xóa cột cũ để sang bản sau.
-- **Sao lưu & Khôi phục:** Cron `pg_dump -Fc` **mỗi giờ** đẩy lên bucket R2 `udate-backups` kèm file `deletions.log`. Quy trình khôi phục chi tiết tại [runbook.md](./runbook.md).
+- **Sao lưu & Khôi phục:** Cron `pg_dump -Fc` **mỗi giờ** đẩy lên bucket R2 `union-backups` kèm file `deletions.log`. Quy trình khôi phục chi tiết tại [runbook.md](./runbook.md).
 - **Giám sát:** Uptime Kuma + Sentry (cấu hình `send-default-pii: false` để không đẩy dữ liệu cá nhân lên Sentry).
 
 ---
