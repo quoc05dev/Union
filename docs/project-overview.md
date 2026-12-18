@@ -1,4 +1,4 @@
-# Udate – Mô tả dự án
+# Union – Mô tả dự án
 
 > **Mạng kết nối sinh viên trong trường (18+):** hẹn hò, kết bạn, tìm bạn học và chia sẻ chuyện trường trong một app. Bắt đầu tại **ĐH Kinh tế – Kỹ thuật Công nghiệp (UNETI)**.
 
@@ -55,7 +55,7 @@ Trở thành nơi sinh viên **gặp được người thật, quanh mình, đú
 
 ## 7. Nguyên tắc onboarding và an toàn
 
-Người mới rất ghét phải chụp giấy tờ xác thực, nên Udate **giảm ma sát ở cửa nhưng kiểm soát chặt sau khi vào**:
+Người mới rất ghét phải chụp giấy tờ xác thực, nên Union **giảm ma sát ở cửa nhưng kiểm soát chặt sau khi vào**:
 
 | Cơ chế | Cách làm |
 | :-- | :-- |
@@ -67,9 +67,9 @@ Người mới rất ghét phải chụp giấy tờ xác thực, nên Udate **g
 | Chống xóa acc trốn vi phạm | Tài khoản sạch bấm xóa được xóa ngay; tài khoản đang có report mở bị ẩn ngay và giữ tối đa 7 ngày để Admin xử lý trước khi xóa hoặc đưa vào danh sách cấm. |
 | Bảo vệ mọi ảnh tải lên | Cả ảnh hồ sơ và ảnh bài viết đều kiểm tra kích thước chống tràn bộ nhớ, xóa định vị EXIF/GPS; ảnh mờ tạo ở server. |
 
-## 8. Vì sao chọn Udate thay vì Facebook hay Tinder?
+## 8. Vì sao chọn Union thay vì Facebook hay Tinder?
 
-| | Facebook Group / Confession | Tinder / Bumble | **Udate** |
+| | Facebook Group / Confession | Tinder / Bumble | **Union** |
 | :-- | :-- | :-- | :-- |
 | Phạm vi | Lẫn cò trọ, quảng cáo, spam | Cả thành phố | **Tập trung theo trường/cụm trường + bộ lọc huy hiệu xác thực** |
 | Riêng tư với người quen | Hiện lên newsfeed bạn bè, gia đình | Ngại bị bạn cùng lớp thấy | **Tách khỏi Facebook, có Blind Chat và Secret Crush** |
@@ -93,7 +93,7 @@ Người mới rất ghét phải chụp giấy tờ xác thực, nên Udate **g
 | Backend | Spring Boot 3 (Java 21), Modular Monolith (kiểm tra ranh giới bằng Spring Modulith test) |
 | Web / App | Next.js (PWA cho Web & iOS 16.4+) + Capacitor (Android); cân nhắc Expo khi mở rộng |
 | Dữ liệu | PostgreSQL 16 (thêm PostGIS ở giai đoạn 2), Redis (`noeviction`) |
-| Ảnh & Sao lưu | Cloudflare R2 (`udate-media` private + `udate-backups` sao lưu mỗi giờ) |
+| Ảnh & Sao lưu | Cloudflare R2 (`union-media` private + `union-backups` sao lưu mỗi giờ) |
 | Realtime / Push | WebSocket STOMP, Firebase Cloud Messaging |
 | Hạ tầng | 1 VPS chạy Docker Compose, Caddy, GitHub Actions, Uptime Kuma, Sentry (tắt PII) |
 

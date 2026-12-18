@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5433}/union_db
+    username: union_app
+    password: union_secret
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+union:
+  auth:
+    dev-mode: true
+  storage:
+    local-dir: ./target/test-media
+  deletions-log: ./target/test-deletions.log

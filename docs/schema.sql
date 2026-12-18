@@ -1,5 +1,5 @@
 -- =====================================================================
---  Udate - MVP schema (PostgreSQL 16)
+--  Union - MVP schema (PostgreSQL 16)
 --  Dùng làm Flyway migration: backend/src/main/resources/db/migration/V1__init.sql
 --  Quy ước:
 --    - Enum lưu dạng VARCHAR + CHECK (map với @Enumerated(EnumType.STRING))

@@ -1,10 +1,10 @@
 spring:
   application:
-    name: udate-api
+    name: union-api
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:udate}
-    username: ${DB_USER:udate}
-    password: ${DB_PASSWORD:udate}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:union_db}
+    username: ${DB_USER:union_app}
+    password: ${DB_PASSWORD:union_secret}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -30,3 +30,49 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+
+union:
+  privacy-version: "2026-12"
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-0123456789abcdef0123456789abcdef0123456789abcdef}
+    access-ttl-minutes: 15
+    refresh-ttl-days: 30
+  auth:
+    # shortcut: Google ID Token verification deferred per request; dev-mode accepts stub login, prod must set false and wire GoogleIdTokenVerifier
+    dev-mode: ${AUTH_DEV_MODE:true}
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  ssr:
+    token: ${SSR_TOKEN:dev-ssr-token}
+  storage:
+    mode: ${STORAGE_MODE:local}
+    local-dir: ${STORAGE_LOCAL_DIR:./data/media}
+    public-base: ${STORAGE_PUBLIC_BASE:http://localhost:8080}
+    r2:
+      endpoint: ${R2_ENDPOINT:}
+      access-key: ${R2_ACCESS_KEY:}
+      secret-key: ${R2_SECRET_KEY:}
+      bucket: ${R2_BUCKET:union-media}
+  fcm:
+    credentials: ${FCM_CREDENTIALS:}
+  deletions-log: ${DELETIONS_LOG:./data/deletions.log}
+
+---
+# Profile prod (VPS): tắt Swagger/OpenAPI; Caddyfile cũng chặn /v3/api-docs* và /swagger-ui*
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+union:
+  auth:
+    dev-mode: false
+    cookie-secure: true

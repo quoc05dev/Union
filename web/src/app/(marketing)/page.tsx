@@ -1,69 +1,36 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
 
-export default function Home() {
+export default function Landing() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="landing">
+      <header className="landing-nav">
+        <div className="brand"><span className="brand-mark">u</span><span>union</span></div>
+        <nav>
+          <Link href="/waitlist">Waitlist</Link>
+          <Link href="/pulse">Bảng tin</Link>
+          <Link href="/login" className="create-button">Đăng nhập</Link>
+        </nav>
+      </header>
+      <section className="landing-hero">
+        <p className="eyebrow">DÀNH CHO SINH VIÊN UNETI · 18+</p>
+        <h1>Gặp đúng người,<br />ngay quanh trường mình.</h1>
+        <p className="subheading">
+          Hẹn hò, kết bạn, tìm bạn học và đọc chuyện trường — trong một app.
+          Blind Chat không áp lực, Secret Crush không lộ danh tính, bảng tin ẩn danh an toàn.
+        </p>
+        <div className="landing-cta">
+          <Link href="/login" className="create-button">Vào Union</Link>
+          <Link href="/waitlist" className="ghost-btn">Đăng ký waitlist</Link>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="landing-cards">
+          <div className="post-card peach"><span className="post-tag">PULSE</span><h2>Bảng tin trường</h2><p className="post-body">Confession ẩn danh, hỏi đáp, pass đồ, tìm ở ghép — lọc theo cơ sở Minh Khai / Lĩnh Nam / Nam Định.</p></div>
+          <div className="post-card lavender"><span className="post-tag">CONNECT</span><h2>Date · BFF · Study</h2><p className="post-body">Ba chế độ kết nối, Blind Chat mở ảnh khi cả hai sẵn sàng, Secret Crush chỉ lộ khi đôi bên cùng chọn.</p></div>
+          <div className="post-card peach"><span className="post-tag">AN TOÀN</span><h2>Không gian an toàn</h2><p className="post-body">Block/Report mọi nơi, ẩn danh thật sự, ảnh xóa định vị GPS, không bắt xác thực thẻ sinh viên.</p></div>
         </div>
-      </main>
-    </div>
+      </section>
+      <footer className="landing-footer">
+        <Link href="/privacy">Chính sách dữ liệu cá nhân</Link> · <span>Union — bắt đầu tại UNETI</span>
+      </footer>
+    </main>
   );
 }

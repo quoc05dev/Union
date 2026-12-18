@@ -1,4 +1,4 @@
-# Udate – Quy định xóa và lưu trữ dữ liệu
+# Union – Quy định xóa và lưu trữ dữ liệu
 
 > Căn cứ pháp lý: **Luật Bảo vệ dữ liệu cá nhân 2025 (91/2025/QH15)** và **Nghị định 356/2025/NĐ-CP** (có hiệu lực từ `01/01/2026`). Thời hạn xử lý yêu cầu của chủ thể dữ liệu căn cứ theo Điều 5 Nghị định 356/2025/NĐ-CP.
 > Lưu ý: Tài liệu kỹ thuật nội bộ, cần rà soát cùng tư vấn pháp lý trước khi mở rộng thương mại quy mô lớn.
@@ -50,7 +50,7 @@
 | Ảnh tải tạm trong `tmp/` trên R2 | 24 giờ | Quy tắc Object Lifecycle của bucket R2 |
 | Nhật ký truy cập Caddy | 30 ngày | `logrotate` trên VPS |
 | Lỗi ứng dụng trên Sentry | Theo chu kỳ lưu mặc định của gói Sentry (`send-default-pii: false`) | Sentry tự xóa |
-| Bản sao lưu DB (`udate-backups`) | Bản giờ giữ 24 giờ; bản 00:00 hằng đêm giữ 14 ngày | Quy tắc dọn tự động / R2 lifecycle |
+| Bản sao lưu DB (`union-backups`) | Bản giờ giữ 24 giờ; bản 00:00 hằng đêm giữ 14 ngày | Quy tắc dọn tự động / R2 lifecycle |
 | Nhật ký xóa tài khoản (`deletions.log`) | 14 ngày (khớp chính xác vòng đời bản sao lưu DB dài nhất) | Cắt tự động theo ngày |
 
 ---

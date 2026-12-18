@@ -1,9 +1,9 @@
-# Udate - hạ tầng triển khai (VPS 2-4GB, Docker Compose)
+# Union - hạ tầng triển khai (VPS 2-4GB, Docker Compose)
 # Chạy local chỉ db + redis:  docker compose up -d db redis
 # Biến môi trường: sao chép .env.example thành .env rồi sửa các giá trị mật.
 services:
   api:
-    image: ghcr.io/quoc05dev/udate-api:${GIT_SHA}
+    image: ghcr.io/quoc05dev/union-api:${GIT_SHA}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -13,6 +13,9 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
     depends_on:
       db:
         condition: service_healthy
